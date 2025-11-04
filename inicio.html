@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Perfil - Carnet Escolar</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <div id="perfil-estudiante" style="display:none; text-align:center; margin-bottom:25px; padding-bottom:15px; border-bottom:1px solid #eee;">
+      <img id="foto-perfil" src="" alt="Foto del estudiante" style="width:90px; height:90px; border-radius:50%; object-fit:cover; border:2px solid #0078D7;">
+      <h2 id="nombre-perfil" style="font-size:18px; margin:10px 0;"></h2>
+      <p id="curso-perfil" style="margin:4px 0; color:#555;"></p>
+      <p><strong>RUDE:</strong> <span id="rude-perfil" style="color:#000;">—</span></p>
+    </div>
+
+    <div id="datos-emergencia">
+      <h3>🚨 Datos de Emergencia</h3>
+      <div class="seccion">
+        <h4>Contacto</h4>
+        <p id="contacto-emergencia">—</p>
+      </div>
+      <div class="seccion">
+        <h4>Grupo Sanguíneo</h4>
+        <p id="grupo-sanguineo">—</p>
+      </div>
+      <div class="seccion">
+        <h4>Alergias</h4>
+        <p id="alergias-info">—</p>
+      </div>
+      <div class="seccion">
+        <h4>Logros y Méritos</h4>
+        <p id="logros-info">—</p>
+      </div>
+    </div>
+    
+    <div id="controles-privado" style="text-align:center; margin-top:20px; display:none;">
+      <button id="nav-ver-carnet">🖨️ Ver para Imprimir</button>
+      <button id="btn-editar-carnet" style="background-color: #f39c12;">✏️ Actualizar Carnet</button>
+      <button id="btn-logout" style="background-color: #c0392b;">🚪 Cerrar Sesión</button>
+    </div>
+
+    <div id="error" style="color:red; text-align:center; margin-top: 20px; display:none;">
+      ⚠️ Carnet no encontrado o UID no válido.
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    // CLAVES DE SUPABASE INSERTADAS
+    const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyNzYyNjUsImV4cCI6MjA3Nzg1MjI2NX0.nDNcGlBLgQNjTv2JCnDMP87KpXY-ZHzx1DbYQEod1GQ';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const uidFromUrl = new URLSearchParams(window.location.search).get('uid');
+
+    if (!uidFromUrl) {
+      document.getElementById('error').textContent = '⚠️ UID de estudiante no especificado.';
+      document.getElementById('error').style.display = 'block';
+    } else {
+      loadProfile(uidFromUrl);
+    }
+
+    async function loadProfile(uid) {
+      const { data: carnet, error } = await supabase
+        .from('carnets')
+        .select('*')
+        .eq('id', uid)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        document.getElementById('error').textContent = "⚠️ Error al cargar datos: " + error.message;
+        document.getElementById('error').style.display = 'block';
+        return;
+      }
+      
+      if (carnet) {
+        document.getElementById('perfil-estudiante').style.display = 'block';
+        document.getElementById('foto-perfil').src = carnet.foto_url;
+        document.getElementById('nombre-perfil').textContent = carnet.nombre;
+        document.getElementById('curso-perfil').textContent = `${carnet.curso} - C.I. ${carnet.cedula}`;
+        document.getElementById('rude-perfil').textContent = carnet.rude;
+        
+        document.getElementById('contacto-emergencia').textContent = carnet.contacto;
+        document.getElementById('grupo-sanguineo').textContent = carnet.grupo;
+        document.getElementById('alergias-info').textContent = carnet.alergias || "Ninguna";
+        document.getElementById('logros-info').textContent = carnet.logros || "Ninguno";
+        
+        document.getElementById('nav-ver-carnet').href = `carnet.html?uid=${uidFromUrl}`;
+      } else {
+        document.getElementById('error').style.display = 'block';
+      }
+    }
+
+    // CORRECCIÓN DE SINTAXIS
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    // Mostrar controles si el usuario está logeado y viendo su propio perfil
+    if (user && user.id === uidFromUrl) {
+      document.getElementById('controles-privado').style.display = 'block';
+      document.getElementById('btn-editar-carnet').onclick = () => window.location.href = 'actualizar-carnet.html';
+      document.getElementById('btn-logout').onclick = () => {
+        supabase.auth.signOut().then(() => window.location.href = 'login.html');
+      };
+    }
+  </script>
+</body>
+</html>

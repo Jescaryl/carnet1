@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Registro</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h2>📝 Registro de Nuevo Usuario</h2>
+        <form id="register-form">
+            <input type="email" id="email" placeholder="Correo electrónico" required />
+            <input type="password" id="password" placeholder="Contraseña (mín. 6 caracteres)" required />
+            <button type="submit">Registrar</button>
+        </form>
+        <p>¿Ya tienes cuenta? <a href="login.html">Inicia Sesión</a></p>
+        <div id="message"></div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+        // CLAVES DE SUPABASE INSERTADAS
+        const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyNzYyNjUsImV4cCI6MjA3Nzg1MjI2NX0.nDNcGlBLgQNjTv2JCnDMP87KpXY-ZHzx1DbYQEod1GQ';
+
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const messageDiv = document.getElementById('message');
+
+        document.getElementById('register-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                messageDiv.textContent = 'Registrando usuario...';
+                
+                // 1. Registrar en Supabase Auth
+                const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
+                if (authError) throw authError;
+
+                const user = authData.user;
+                
+                // 2. Insertar en la tabla 'usuarios' con rol 'estudiante'
+                await supabase.from('usuarios').insert(
+                    { id: user.id, email: user.email, rol: 'estudiante' }
+                );
+
+                messageDiv.textContent = '✅ Registro exitoso. Revisa tu correo para confirmar y luego inicia sesión.';
+                setTimeout(() => window.location.href = 'login.html', 3000);
+
+            } catch (error) {
+                messageDiv.textContent = '⚠️ Error: ' + error.message;
+            }
+        };
+    </script>
+</body>
+</html>

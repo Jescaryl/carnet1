@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Iniciar Sesión</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h2>🔐 Iniciar Sesión</h2>
+    <form id="login-form">
+      <input type="email" id="email" placeholder="Correo electrónico" required />
+      <input type="password" id="password" placeholder="Contraseña" required />
+      <button type="submit">Entrar</button>
+    </form>
+    <p>¿No tienes cuenta? <a href="registro.html">Regístrate</a></p>
+    <div id="message"></div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    // TUS CLAVES ACTUALIZADAS
+    const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyNzYyNjUsImV4cCI6MjA3Nzg1MjI2NX0.nDNcGlBLgQNjTv2JCnDMP87KpXY-ZHzx1DbYQEod1GQ';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const messageDiv = document.getElementById('message');
+    
+    // CORRECCIÓN DE SINTAXIS
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) window.location.href = 'inicio.html';
+
+    document.getElementById('login-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        messageDiv.textContent = 'Iniciando sesión...';
+        
+        const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        if (authError) throw authError;
+
+        const user = authData.user;
+        
+        // Registrar o actualizar el rol en la tabla 'usuarios'
+        await supabase.from('usuarios').upsert(
+          { id: user.id, email: user.email, rol: 'estudiante' }
+        );
+
+        messageDiv.textContent = '✅ Sesión iniciada. Redirigiendo...';
+        window.location.href = 'inicio.html';
+
+      } catch (error) {
+        messageDiv.textContent = '⚠️ Error: ' + error.message;
+      }
+    };
+  </script>
+</body>
+</html>

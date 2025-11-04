@@ -1,0 +1,91 @@
+:root {
+  --azul: #0078D7;
+  --claro: #f5f9ff;
+  --gris: #e0e0e0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Poppins', sans-serif;
+}
+
+body {
+  background-color: var(--claro);
+  color: #333;
+  padding-bottom: 70px;
+}
+
+.container {
+  max-width: 600px;
+  margin: 20px auto;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+h1, h2, h3 {
+  color: var(--azul);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+input, textarea, select, button {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid var(--gris);
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  background-color: var(--azul);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+a {
+  color: var(--azul);
+  text-decoration: none;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  background: var(--azul);
+  padding: 12px 0;
+  color: white;
+}
+
+.bottom-nav a {
+  color: white;
+  text-align: center;
+  flex: 1;
+}
+
+.carnet {
+  border: 2px solid var(--azul);
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.carnet img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: 15px;
+}

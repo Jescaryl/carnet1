@@ -1,0 +1,25 @@
+<script type="module">
+  // @ts-nocheck
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  // ⚠️ ESTA ES LA CLAVE SECRETA INSERTADA. EL RIESGO ES ALTO.
+  const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+  const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MjI3NjI2NSwiZXhwIjoyMDc3ODUyMjY1fQ.8dchRJoVgqlCMpuUhIZRrQvINUKnkwMG4nBJQH3W8XA';
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+  // Verificar rol admin (CORRECCIÓN DE SINTAXIS)
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: profile } = await supabase.from('usuarios').select('rol').eq('id', user.id).single();
+  if (!profile || profile.rol !== 'admin') { /* ocultar formulario */ }
+
+  // Lógica de asignación de rol (ejemplo corregido)
+  // Asumiendo que 'uid' y 'rol' se obtienen del formulario
+  // const uid = document.getElementById('user-uid').value;
+  // const rol = document.getElementById('new-rol').value;
+
+  // Asignar rol (CORRECCIÓN DE SINTAXIS)
+  // const { error } = await supabase.from('usuarios').upsert({ id: uid, rol });
+  // if (error) { console.error(error); }
+
+</script>

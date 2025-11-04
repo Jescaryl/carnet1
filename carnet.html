@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Carnet Estudiantil</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  </head>
+<body>
+  <div class="container" id="carnet-container" style="display:none; padding: 0;">
+    <div id="anverso" class="carnet-page active" style="background:var(--fondo-carnet-color); color:#333; display:block;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <img id="logo-anverso" src="" alt="Logo" style="width: 50px; height: auto;">
+        <div style="text-align:right;">
+          <h1 style="font-size:14px; margin:0;">UNIDAD EDUCATIVA</h1>
+          <p style="font-size:18px; font-weight:700; margin:0; color:#0078D7;">"ANDRÉS DE SANTA CRUZ"</p>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:10px;">
+        <img id="foto-anverso" src="" alt="Foto" class="foto-anverso">
+        <h2 id="nombre-anverso" style="font-size:16px; margin:8px 0 2px;"></h2>
+        <p id="curso-anverso" style="font-size:14px; margin:0;"></p>
+        <p id="rude-anverso" style="font-size:12px; font-weight:600; margin-top:5px;"></p>
+      </div>
+      <p id="frase-anverso" style="text-align:center; font-style:italic; font-size:11px; margin-top:10px; border-top:1px dashed #ccc; padding-top:5px;"></p>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px;">
+        <div id="qrcode" style="width:60px; height:60px;"></div>
+        <p>C.I.: <span id="ci-anverso"></span></p>
+      </div>
+    </div>
+
+    <div id="reverso" class="carnet-page" style="background:var(--fondo-carnet-color); color:#333; display:none;">
+      <h3 style="font-size:14px; text-align:center; color:#c0392b;">EMERGENCIA</h3>
+      <div style="margin-top:10px; font-size:12px;">
+        <p><strong>Grupo Sanguíneo:</strong> <span id="grupo-reverso" style="font-weight:700;"></span></p>
+        <p style="margin-top:5px;"><strong>Contacto de Emergencia:</strong> <span id="contacto-reverso"></span></p>
+        <p style="margin-top:5px;"><strong>Alergias:</strong> <span id="alergias-reverso"></span></p>
+        <p style="margin-top:5px;"><strong>RUDE:</strong> <span id="rude-reverso"></span></p>
+        <p style="margin-top:5px;"><strong>Logros/Méritos:</strong> <span id="logros-reverso"></span></p>
+      </div>
+      <p style="text-align:center; font-size:10px; margin-top:15px; border-top:1px dashed #ccc; padding-top:5px;">Válido por la gestión: <span id="fecha-reverso"></span></p>
+    </div>
+
+    <div id="error" style="color:red; text-align:center; margin-top: 20px;"></div>
+  </div>
+  
+  <div class="controles-carnet" style="text-align:center; margin-top: 20px;">
+    <button id="btn-anverso" style="width: 48%;">Anverso</button>
+    <button id="btn-reverso" style="width: 48%;">Reverso</button>
+    <button onclick="window.print()" style="margin-top: 10px;">🖨️ Imprimir Carnet</button>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    // CLAVES DE SUPABASE INSERTADAS
+    const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyNzYyNjUsImV4cCI6MjA3Nzg1MjI2NX0.nDNcGlBLgQNjTv2JCnDMP87KpXY-ZHzx1DbYQEod1GQ';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const uidFromUrl = new URLSearchParams(window.location.search).get('uid');
+
+    if (!uidFromUrl) {
+      document.getElementById('error').textContent = '⚠️ UID de estudiante no especificado.';
+      document.getElementById('error').style.display = 'block';
+    } else {
+      loadCarnet(uidFromUrl);
+    }
+
+    async function loadCarnet(uid) {
+      const { data: carnet, error } = await supabase
+        .from('carnets')
+        .select('*')
+        .eq('id', uid)
+        .single();
+
+      if (carnet) {
+        document.getElementById('carnet-container').style.display = 'block';
+
+        // Estilos dinámicos
+        document.documentElement.style.setProperty('--fondo-carnet-color', carnet.color_fondo || '#ffffff');
+
+        // Llenar Anverso
+        document.getElementById('logo-anverso').src = carnet.logo || 'logo-default.png';
+        document.getElementById('foto-anverso').src = carnet.foto_url;
+        document.getElementById('nombre-anverso').textContent = carnet.nombre;
+        document.getElementById('curso-anverso').textContent = carnet.curso;
+        document.getElementById('rude-anverso').textContent = `RUDE: ${carnet.rude}`;
+        document.getElementById('frase-anverso').textContent = carnet.frase || '';
+        document.getElementById('ci-anverso').textContent = carnet.cedula;
+
+        // Llenar Reverso
+        document.getElementById('grupo-reverso').textContent = carnet.grupo;
+        document.getElementById('contacto-reverso').textContent = carnet.contacto;
+        document.getElementById('alergias-reverso').textContent = carnet.alergias || "Ninguna";
+        document.getElementById('rude-reverso').textContent = carnet.rude || "—";
+        document.getElementById('logros-reverso').textContent = carnet.logros || "Ninguno";
+        document.getElementById('fecha-reverso').textContent = new Date().getFullYear();
+
+        // Generar QR
+        const qrUrl = `https://nuyhqvbxksrnageyrjgh.supabase.co/inicio.html?uid=${uid}`;
+        new QRCode(document.getElementById("qrcode"), { text: qrUrl, width: 60, height: 60 });
+
+      } else {
+        document.getElementById('error').textContent = '⚠️ Carnet no encontrado.';
+        document.getElementById('error').style.display = 'block';
+      }
+    }
+
+    document.getElementById('btn-anverso').onclick = () => {
+      document.getElementById('anverso').style.display = 'block';
+      document.getElementById('reverso').style.display = 'none';
+    };
+    document.getElementById('btn-reverso').onclick = () => {
+      document.getElementById('anverso').style.display = 'none';
+      document.getElementById('reverso').style.display = 'block';
+    };
+
+    // CORRECCIÓN DE SINTAXIS
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user && !uidFromUrl) {
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Actualizar Carnet</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h2>✏️ Actualizar Carnet</h2>
+    <form id="update-form">
+      <input type="text" id="rude" placeholder="RUDE (Código oficial)" required />
+      <textarea id="alergias" placeholder="Alergias (opcional)"></textarea>
+      <textarea id="logros" placeholder="Logros o méritos (opcional)"></textarea>
+      <input type="text" id="contacto" placeholder="Contacto de emergencia" required />
+      
+      <label>🎨 Color de fondo:</label>
+      <select id="colorFondo">
+        <option value="#ffffff">Blanco</option>
+        <option value="#e3f2fd">Azul claro</option>
+        <option value="#f3e5f5">Morado claro</option>
+        <option value="#e8f5e9">Verde claro</option>
+      </select>
+      <label>✍️ Frase personal:</label>
+      <input type="text" id="frase" placeholder="Tu lema">
+      <label>🏫 Logo:</label>
+      <select id="logo">
+        <option value="">Ninguno</option>
+        <option value="escudo">Escudo</option>
+        <option value="libro">Libro</option>
+        <option value="graduacion">Birrete</option>
+      </select>
+
+      <button type="submit">Guardar Cambios</button>
+    </form>
+    <div id="message"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="inicio.html">Inicio</a>
+    <a href="crear-carnet.html">Crear</a>
+    <a href="actualizar-carnet.html">Actualizar</a>
+    <a href="#" id="nav-ver-carnet">Ver Carnet</a>
+  </nav>
+
+  <script type="module">
+    // @ts-nocheck
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyNzYyNjUsImV4cCI6MjA3Nzg1MjI2NX0.nDNcGlBLgQNjTv2JCnDMP87KpXY-ZHzx1DbYQEod1GQ';
+    
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const messageDiv = document.getElementById('message');
+
+    // CORRECCIÓN DE SINTAXIS
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      window.location.href = 'login.html';
+      return;
+    }
+    document.getElementById('nav-ver-carnet').href = `inicio.html?uid=${user.id}`;
+
+    // CORRECCIÓN DE SINTAXIS
+    const { data: carnet } = await supabase
+      .from('carnets')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    if (carnet) {
+      document.getElementById('rude').value = carnet.rude || '';
+      document.getElementById('alergias').value = carnet.alergias || '';
+      document.getElementById('logros').value = carnet.logros || '';
+      document.getElementById('contacto').value = carnet.contacto || '';
+      document.getElementById('colorFondo').value = carnet.color_fondo || '#ffffff';
+      document.getElementById('frase').value = carnet.frase || '';
+      document.getElementById('logo').value = carnet.logo || '';
+    } else {
+      messageDiv.textContent = "⚠️ No tienes un carnet creado.";
+      document.getElementById('update-form').style.display = 'none';
+    }
+
+    document.getElementById('update-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const rude = document.getElementById('rude').value.trim();
+      const alergias = document.getElementById('alergias').value;
+      const logros = document.getElementById('logros').value;
+      const contacto = document.getElementById('contacto').value;
+      const colorFondo = document.getElementById('colorFondo').value;
+      const frase = document.getElementById('frase').value.trim();
+      const logo = document.getElementById('logo').value;
+
+      const { error } = await supabase
+        .from('carnets')
+        .update({ rude, alergias, logros, contacto, color_fondo: colorFondo, frase, logo })
+        .eq('id', user.id);
+
+      if (error) {
+        messageDiv.textContent = "⚠️ Error: " + error.message;
+        messageDiv.style.color = "red";
+      } else {
+        messageDiv.textContent = "✅ Cambios guardados.";
+        messageDiv.style.color = "green";
+      }
+    };
+  </script>
+</body>
+</html>

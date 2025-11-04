@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Administración del Sistema</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h2>🛠️ Panel de Administración</h2>
+    <div id="admin-content" style="display:none;">
+        <p style="text-align: center; margin-bottom: 20px;">Bienvenido, administrador.</p>
+        <button onclick="window.location.href='asignar-rol.html'">Asignar Roles de Usuario</button>
+        <h3>Listado de Carnets Creados</h3>
+        <ul id="carnet-list" style="list-style: none; padding: 0;">
+            </ul>
+        <button id="btn-logout" style="background-color: #c0392b; margin-top: 20px;">Cerrar Sesión Admin</button>
+    </div>
+    <div id="denied-message" style="color:red; text-align:center; display:none;">
+        ⚠️ Acceso denegado. Solo para administradores.
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+    
+    // CLAVE SECRETA: REEMPLAZA '...' con tu Service Role Key REAL. 
+    // PELIGRO: Esto expone tu clave. Usar sólo para desarrollo/pruebas.
+    const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+    const SUPABASE_SERVICE_KEY = '...'; 
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const adminContent = document.getElementById('admin-content');
+    const deniedMessage = document.getElementById('denied-message');
+    const carnetList = document.getElementById('carnet-list');
+    const logoutButton = document.getElementById('btn-logout');
+
+    const checkAdmin = async () => {
+        try {
+            // CORRECCIÓN DE SINTAXIS
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) {
+                deniedMessage.textContent = "⚠️ Debes iniciar sesión.";
+                deniedMessage.style.display = 'block';
+                return;
+            }
+
+            // Verificar rol de administrador
+            const { data: profile, error } = await supabase
+                .from('usuarios')
+                .select('rol')
+                .eq('id', user.id)
+                .single();
+            
+            if (error || !profile || profile.rol !== 'admin') {
+                deniedMessage.textContent = "⚠️ Tu cuenta no tiene privilegios de administrador.";
+                deniedMessage.style.display = 'block';
+                return;
+            }
+
+            // Si es administrador, mostrar contenido y cargar datos
+            adminContent.style.display = 'block';
+            loadCarnetList();
+
+        } catch (err) {
+            deniedMessage.textContent = "⚠️ Error de autenticación: " + err.message;
+            deniedMessage.style.display = 'block';
+        }
+    }
+
+    const loadCarnetList = async () => {
+        const { data: carnets, error } = await supabase
+            .from('carnets')
+            .select('*');
+
+        if (error) {
+            carnetList.innerHTML = `<li style="color:red;">Error al cargar carnets: ${error.message}</li>`;
+            return;
+        }
+
+        if (carnets.length === 0) {
+            carnetList.innerHTML = `<li>No hay carnets creados aún.</li>`;
+            return;
+        }
+
+        carnetList.innerHTML = carnets.map(c => `
+            <li style="border-bottom: 1px solid #eee; padding: 10px 0; display:flex; justify-content:space-between; align-items:center;">
+                <span>${c.nombre} (${c.curso})</span>
+                <a href="carnet.html?uid=${c.id}" target="_blank" style="color:#0078D7;">Ver Carnet</a>
+            </li>
+        `).join('');
+    }
+
+    logoutButton.onclick = () => {
+        supabase.auth.signOut().then(() => window.location.href = 'login.html');
+    };
+
+    checkAdmin();
+  </script>
+</body>
+</html>

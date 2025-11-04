@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Crear Carnet</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h2>📄 Crear Carnet Estudiantil</h2>
+    <form id="carnet-form">
+      <input type="text" id="nombre" placeholder="Nombre completo" required />
+      <input type="text" id="cedula" placeholder="Cédula de identidad" required />
+      <input type="text" id="curso" placeholder="Curso o nivel" required />
+      <input type="text" id="rude" placeholder="RUDE (Código oficial)" required />
+      <select id="grupo" required>
+        <option value="">Grupo sanguíneo</option>
+        <option value="A+">A+</option>
+        <option value="A-">A-</option>
+        <option value="B+">B+</option>
+        <option value="B-">B-</option>
+        <option value="AB+">AB+</option>
+        <option value="AB-">AB-</option>
+        <option value="O+">O+</option>
+        <option value="O-">O-</option>
+      </select>
+      <textarea id="alergias" placeholder="Alergias (opcional)"></textarea>
+      <input type="text" id="contacto" placeholder="Contacto de emergencia" required />
+      <textarea id="logros" placeholder="Logros o méritos (opcional)"></textarea>
+      <input type="file" id="foto" accept="image/*" required />
+
+      <label>🎨 Color de fondo:</label>
+      <select id="colorFondo">
+        <option value="#ffffff">Blanco</option>
+        <option value="#e3f2fd">Azul claro</option>
+        <option value="#f3e5f5">Morado claro</option>
+        <option value="#e8f5e9">Verde claro</option>
+      </select>
+      <label>✍️ Frase personal:</label>
+      <input type="text" id="frase" placeholder="Ej: Futuro ingeniero">
+      <label>🏫 Logo:</label>
+      <select id="logo">
+        <option value="">Ninguno</option>
+        <option value="escudo">Escudo</option>
+        <option value="libro">Libro</option>
+        <option value="graduacion">Birrete</option>
+      </select>
+
+      <button type="submit">Guardar Carnet</button>
+    </form>
+    <div id="preview" style="display:none; margin-top:20px;"></div>
+    <div id="message"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="inicio.html">Inicio</a>
+    <a href="crear-carnet.html">Crear</a>
+    <a href="actualizar-carnet.html">Actualizar</a>
+    <a href="#" id="nav-ver-carnet">Ver Carnet</a>
+  </nav>
+
+  <script type="module">
+    // @ts-nocheck
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const SUPABASE_URL = 'https://nuyhqvbxksrnageyrjgh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51eWhxdmJ4a3NybmFnZXlyamdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIyNzYyNjUsImV4cCI6MjA3Nzg1MjI2NX0.nDNcGlBLgQNjTv2JCnDMP87KpXY-ZHzx1DbYQEod1GQ';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // CORRECCIÓN DE SINTAXIS
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) window.location.href = 'login.html';
+    else document.getElementById('nav-ver-carnet').href = `inicio.html?uid=${user.id}`;
+
+    document.getElementById('carnet-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const messageDiv = document.getElementById('message');
+      messageDiv.textContent = 'Guardando carnet...';
+      
+      const file = document.getElementById('foto').files[0];
+      const fileName = `${user.id}/${Date.now()}_${file.name}`;
+      
+      try {
+        // 1. Subir la foto
+        const { error: uploadError } = await supabase.storage
+          .from('fotos')
+          .upload(fileName, file);
+        if (uploadError) throw new Error('Error al subir la foto: ' + uploadError.message);
+
+        // 2. Obtener la URL pública
+        const { data: publicData } = supabase.storage.from('fotos').getPublicUrl(fileName);
+        const publicUrl = publicData.publicUrl;
+
+        const carnetData = {
+          id: user.id,
+          nombre: document.getElementById('nombre').value,
+          cedula: document.getElementById('cedula').value,
+          curso: document.getElementById('curso').value,
+          rude: document.getElementById('rude').value,
+          grupo: document.getElementById('grupo').value,
+          alergias: document.getElementById('alergias').value,
+          contacto: document.getElementById('contacto').value,
+          logros: document.getElementById('logros').value,
+          foto_url: publicUrl,
+          color_fondo: document.getElementById('colorFondo').value,
+          frase: document.getElementById('frase').value,
+          logo: document.getElementById('logo').value
+        };
+
+        // 3. Guardar en la tabla
+        const { error: upsertError } = await supabase.from('carnets').upsert(carnetData);
+        if (upsertError) throw new Error('Error al guardar datos: ' + upsertError.message);
+
+        // Mostrar previsualización
+        const qrUrl = `${SUPABASE_URL}/inicio.html?uid=${user.id}`;
+        const preview = document.getElementById('preview');
+        preview.innerHTML = `
+          <h3>✅ Carnet guardado correctamente</h3>
+          <div class="carnet-preview">
+            <img src="${publicUrl}" alt="Foto" width="100">
+            <p><strong>${carnetData.nombre}</strong></p>
+            <p>${carnetData.curso}</p>
+            <div id="qrcode"></div>
+          </div>
+          <button onclick="window.print()">🖨️ Imprimir</button>
+        `;
+        new QRCode(document.getElementById("qrcode"), qrUrl);
+        preview.style.display = 'block';
+        messageDiv.textContent = "¡Listo!";
+        messageDiv.style.color = "green";
+      } catch (error) {
+        messageDiv.textContent = "⚠️ Error: " + error.message;
+        messageDiv.style.color = "red";
+      }
+    };
+  </script>
+</body>
+</html>
